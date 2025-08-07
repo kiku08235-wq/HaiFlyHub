@@ -1,0 +1,65 @@
+-- ⚡ Haidz Fly System (Hoạt động với GUI đang có)
+
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+-- Tự tìm GUI từ CoreGui
+local gui = game:GetService("CoreGui"):WaitForChild("HaidzFlyGUI")
+local toggleBtn = gui:FindFirstChildOfClass("TextButton")
+local speedBox = gui:FindFirstChildOfClass("TextBox")
+
+-- Biến và lực bay
+local flying = false
+local bv = Instance.new("BodyVelocity")
+bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+bv.P = 1250
+bv.Velocity = Vector3.new()
+
+-- Hướng bay
+local direction = Vector3.zero
+
+-- Di chuyển bằng phím
+UIS.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.W then direction += Vector3.new(0, 0, -1) end
+	if input.KeyCode == Enum.KeyCode.S then direction += Vector3.new(0, 0, 1) end
+	if input.KeyCode == Enum.KeyCode.A then direction += Vector3.new(-1, 0, 0) end
+	if input.KeyCode == Enum.KeyCode.D then direction += Vector3.new(1, 0, 0) end
+	if input.KeyCode == Enum.KeyCode.Space then direction += Vector3.new(0, 1, 0) end
+	if input.KeyCode == Enum.KeyCode.LeftControl then direction += Vector3.new(0, -1, 0) end
+end)
+
+UIS.InputEnded:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.W then direction -= Vector3.new(0, 0, -1) end
+	if input.KeyCode == Enum.KeyCode.S then direction -= Vector3.new(0, 0, 1) end
+	if input.KeyCode == Enum.KeyCode.A then direction -= Vector3.new(-1, 0, 0) end
+	if input.KeyCode == Enum.KeyCode.D then direction -= Vector3.new(1, 0, 0) end
+	if input.KeyCode == Enum.KeyCode.Space then direction -= Vector3.new(0, 1, 0) end
+	if input.KeyCode == Enum.KeyCode.LeftControl then direction -= Vector3.new(0, -1, 0) end
+end)
+
+-- Toggle Fly Button
+toggleBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	if flying then
+		bv.Parent = hrp
+	else
+		bv.Parent = nil
+	end
+end)
+
+-- Cập nhật bay theo hướng + tốc độ
+RS.RenderStepped:Connect(function()
+	if flying and hrp and direction.Magnitude > 0 then
+		local cam = workspace.CurrentCamera
+		local dir = cam.CFrame:VectorToWorldSpace(direction).Unit
+		local speed = tonumber(speedBox.Text) or 50
+		bv.Velocity = dir * speed
+	else
+		bv.Velocity = Vector3.zero
+	end
+end)
